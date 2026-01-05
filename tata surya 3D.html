@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Tata Surya 3D - Dengan Bulan & Komet</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #000;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: white;
+        }
+
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            display: block;
+        }
+
+        /* Header Overlay */
+        #header {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            pointer-events: none;
+            z-index: 10;
+            width: 100%;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin: 0;
+            letter-spacing: 5px;
+            text-shadow: 0 0 10px rgba(0, 150, 255, 0.8);
+            font-weight: 300;
+            text-transform: uppercase;
+        }
+
+        /* Container untuk Label Planet */
+        #labels-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .planet-label {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #fff;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            pointer-events: auto;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+            transform: translate(-50%, -50%);
+        }
+
+        .planet-label:hover {
+            background: rgba(0, 150, 255, 0.8);
+            border-color: #fff;
+            transform: translate(-50%, -50%) scale(1.1);
+            z-index: 100;
+        }
+
+        /* Controls Info */
+        #controls-info {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            color: rgba(255,255,255,0.6);
+            font-size: 0.85rem;
+            pointer-events: none;
+        }
+
+        /* --- CREATOR CARD (ULTRA COMPACT) --- */
+        .creator-card {
+            position: absolute;
+            top: 85px;       
+            left: 20px;      
+            width: 160px;    
+            background: rgba(20, 20, 30, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            padding: 10px;   
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            font-family: 'Segoe UI', sans-serif;
+            z-index: 50;
+            box-shadow: 0 4px 16px 0 rgba(0, 0, 0, 0.37);
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+
+        .creator-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(0, 150, 255, 0.6);
+        }
+
+        .creator-card h3 {
+            margin: 0 0 8px 0;
+            font-size: 0.9rem; 
+            color: #4facfe;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 5px;
+            text-align: center;
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 6px; 
+            text-decoration: none;
+            color: #ddd;
+            font-size: 0.75rem; 
+            transition: color 0.3s;
+        }
+
+        .contact-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .contact-item:hover {
+            color: #4facfe;
+        }
+
+        .contact-icon {
+            margin-right: 6px; 
+            font-size: 0.9rem; 
+            width: 18px;
+            text-align: center;
+        }
+
+        /* Loading */
+        #loader {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+            transition: opacity 1s ease;
+        }
+
+        .loader-text {
+            color: #4facfe;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.5; }
+            50% { opacity: 1; }
+            100% { opacity: 0.5; }
+        }
+    </style>
+    <!-- Three.js Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- GSAP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.9.1/gsap.min.js"></script>
+</head>
+<body>
+
+    <div id="loader">
+        <div class="loader-text">MEMUAT TATA SURYA...</div>
+    </div>
+
+    <div id="header">
+        <h1>Solar System</h1>
+    </div>
+
+    <!-- CARD DATA DIRI -->
+    <div class="creator-card">
+        <h3>Creator</h3>
+        
+        <a href="https://wa.me/6285657398446" target="_blank" class="contact-item">
+            <span class="contact-icon">📱</span>
+            <span>085657398446</span>
+        </a>
+        
+        <a href="https://instagram.com/ikky05__" target="_blank" class="contact-item">
+            <span class="contact-icon">📸</span>
+            <span>@ikky05__</span>
+        </a>
+        
+        <a href="mailto:ar0236879@gmail.com" class="contact-item">
+            <span class="contact-icon">✉️</span>
+            <span>ar0236879@gmail.com</span>
+        </a>
+    </div>
+
+    <div id="labels-container"></div>
+
+    <div id="controls-info">
+        <p>Scroll: Zoom • Drag: Rotasi • Klik Label: Fokus Planet</p>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <script>
+        // --- KONFIGURASI ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x050505);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 2000);
+        camera.position.set(0, 60, 120);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.maxDistance = 400;
+
+        // --- PENCAHAYAAN ---
+        const ambientLight = new THREE.AmbientLight(0x333333);
+        scene.add(ambientLight);
+
+        const sunLight = new THREE.PointLight(0xffffff, 2, 400);
+        sunLight.position.set(0, 0, 0);
+        scene.add(sunLight);
+
+        // --- DATA PLANET ---
+        const planetsData = [
+            { name: "Merkurius", size: 0.8, distance: 12, speed: 0.04, color: 0xA5A5A5, type: 'solid' },
+            { name: "Venus", size: 1.5, distance: 18, speed: 0.015, color: 0xE3BB76, type: 'solid' },
+            { name: "Bumi", size: 1.6, distance: 26, speed: 0.01, color: 0x2233FF, texture: 'https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg', type: 'earth' },
+            { name: "Mars", size: 1.2, distance: 34, speed: 0.008, color: 0xDD4422, type: 'solid' },
+            { name: "Jupiter", size: 4.5, distance: 50, speed: 0.004, color: 0xD9A066, type: 'gas' },
+            { name: "Saturnus", size: 3.8, distance: 70, speed: 0.003, color: 0xF4D03F, hasRings: true, type: 'gas' },
+            { name: "Uranus", size: 2.8, distance: 90, speed: 0.002, color: 0x4FD0E7, type: 'gas' },
+            { name: "Neptunus", size: 2.7, distance: 110, speed: 0.001, color: 0x3355FF, type: 'gas' }
+        ];
+
+        const planets = []; 
+        const moons = [];  // Array baru untuk Bulan
+        const comets = []; // Array baru untuk Komet
+        const labels = [];
+
+        // --- PEMBUATAN OBJEK ---
+
+        // 1. Matahari
+        const sunGeometry = new THREE.SphereGeometry(6, 32, 32);
+        const sunMaterial = new THREE.MeshBasicMaterial({ color: 0xFFDD00 });
+        const sunMesh = new THREE.Mesh(sunGeometry, sunMaterial);
+        
+        const spriteMaterial = new THREE.SpriteMaterial({ 
+            map: new THREE.CanvasTexture(generateGlowTexture()), 
+            color: 0xffaa00, 
+            transparent: true, 
+            blending: THREE.AdditiveBlending 
+        });
+        const sunGlow = new THREE.Sprite(spriteMaterial);
+        sunGlow.scale.set(25, 25, 1.0);
+        sunMesh.add(sunGlow);
+        scene.add(sunMesh);
+
+        function generateGlowTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 64; canvas.height = 64;
+            const context = canvas.getContext('2d');
+            const gradient = context.createRadialGradient(32, 32, 0, 32, 32, 32);
+            gradient.addColorStop(0, 'rgba(255,255,255,1)');
+            gradient.addColorStop(0.2, 'rgba(255,200,0,1)');
+            gradient.addColorStop(0.5, 'rgba(255,100,0,0.2)');
+            gradient.addColorStop(1, 'rgba(0,0,0,0)');
+            context.fillStyle = gradient;
+            context.fillRect(0, 0, 64, 64);
+            return canvas;
+        }
+
+        const loader = new THREE.TextureLoader();
+
+        // 2. Buat Planet
+        planetsData.forEach(data => {
+            const orbitPivot = new THREE.Group();
+            scene.add(orbitPivot);
+
+            const orbitGeo = new THREE.RingGeometry(data.distance - 0.1, data.distance + 0.1, 128);
+            const orbitMat = new THREE.MeshBasicMaterial({ color: 0xffffff, opacity: 0.15, transparent: true, side: THREE.DoubleSide });
+            const orbitLine = new THREE.Mesh(orbitGeo, orbitMat);
+            orbitLine.rotation.x = Math.PI / 2;
+            scene.add(orbitLine);
+
+            let material;
+            if (data.type === 'earth' && data.texture) {
+                material = new THREE.MeshStandardMaterial({ 
+                    map: loader.load(data.texture),
+                    roughness: 0.6 
+                });
+            } else if (data.type === 'gas') {
+                material = new THREE.MeshStandardMaterial({ 
+                    color: data.color, 
+                    roughness: 0.4 
+                });
+            } else {
+                material = new THREE.MeshStandardMaterial({ 
+                    color: data.color, 
+                    roughness: 0.8 
+                });
+            }
+
+            const geometry = new THREE.SphereGeometry(data.size, 32, 32);
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.position.x = data.distance;
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            orbitPivot.add(mesh);
+
+            // --- TAMBAHAN 1: BULAN (Hanya untuk Bumi) ---
+            if (data.name === "Bumi") {
+                // Pivot Bulan (posisinya sama dengan Bumi dalam orbit)
+                const moonPivot = new THREE.Group();
+                moonPivot.position.copy(mesh.position); // Kopi posisi Bumi
+                orbitPivot.add(moonPivot);
+
+                // Mesh Bulan
+                const moonGeo = new THREE.SphereGeometry(0.4, 16, 16);
+                const moonMat = new THREE.MeshStandardMaterial({ color: 0xcccccc });
+                const moonMesh = new THREE.Mesh(moonGeo, moonMat);
+                
+                // Posisikan bulan agak jauh dari Bumi
+                moonMesh.position.set(3.5, 0, 0); 
+                moonPivot.add(moonMesh);
+
+                // Masukkan ke array moons untuk animasi
+                moons.push({ pivot: moonPivot, speed: 0.05 });
+            }
+
+            if (data.hasRings) {
+                const ringGeo = new THREE.RingGeometry(data.size * 1.4, data.size * 2.2, 64);
+                const ringMat = new THREE.MeshBasicMaterial({ 
+                    color: 0xAA9977, 
+                    side: THREE.DoubleSide, 
+                    transparent: true, 
+                    opacity: 0.7 
+                });
+                const ring = new THREE.Mesh(ringGeo, ringMat);
+                ring.rotation.x = Math.PI / 2;
+                ring.rotation.y = Math.PI / 8;
+                mesh.add(ring);
+            }
+
+            const labelDiv = document.createElement('div');
+            labelDiv.className = 'planet-label';
+            labelDiv.innerText = data.name;
+            labelDiv.onclick = () => focusOnPlanet(mesh);
+            document.getElementById('labels-container').appendChild(labelDiv);
+
+            planets.push({
+                mesh: mesh,
+                pivot: orbitPivot,
+                speed: data.speed,
+                selfRotationSpeed: 0.01 + Math.random() * 0.02,
+                label: labelDiv,
+                distance: data.distance
+            });
+        });
+
+        // --- TAMBAHAN 2: KOMET ---
+        const cometPivot = new THREE.Group();
+        scene.add(cometPivot);
+
+        // Kepala Komet
+        const cometHeadGeo = new THREE.SphereGeometry(0.8, 16, 16);
+        const cometHeadMat = new THREE.MeshBasicMaterial({ color: 0x00ffff });
+        const cometHead = new THREE.Mesh(cometHeadGeo, cometHeadMat);
+        cometHead.position.set(130, 0, 0); // Jarak orbit jauh
+        cometPivot.add(cometHead);
+
+        // Ekor Komet (Cone)
+        const cometTailGeo = new THREE.ConeGeometry(1.5, 15, 16, 1, true); // Terbuka di ujung
+        cometTailGeo.rotateZ(-Math.PI / 2); // Putar agar sejajar sumbu X
+        const cometTailMat = new THREE.MeshBasicMaterial({ 
+            color: 0x00aaff, 
+            transparent: true, 
+            opacity: 0.4, 
+            side: THREE.DoubleSide 
+        });
+        const cometTail = new THREE.Mesh(cometTailGeo, cometTailMat);
+        cometTail.position.set(138, 0, 0); // Di belakang kepala (menjauh dari matahari di 0,0,0)
+        cometPivot.add(cometTail);
+
+        // Tambahkan komet ke array animasi
+        comets.push({ pivot: cometPivot, speed: 0.0015 }); // Kecepatan orbit lambat
+
+        // 3. Sabuk Asteroid
+        const asteroidCount = 800;
+        const asteroidGeo = new THREE.DodecahedronGeometry(0.15, 0);
+        const asteroidMat = new THREE.MeshStandardMaterial({ color: 0x888888 });
+        const asteroidGroup = new THREE.Group();
+        
+        for(let i=0; i<asteroidCount; i++) {
+            const asteroid = new THREE.Mesh(asteroidGeo, asteroidMat);
+            const r = 38 + Math.random() * 10;
+            const theta = Math.random() * Math.PI * 2;
+            const y = (Math.random() - 0.5) * 2;
+            asteroid.position.set(r * Math.cos(theta), y, r * Math.sin(theta));
+            asteroid.rotation.set(Math.random()*Math.PI, Math.random()*Math.PI, 0);
+            asteroidGroup.add(asteroid);
+        }
+        scene.add(asteroidGroup);
+
+        // 4. Bintang
+        const starsGeo = new THREE.BufferGeometry();
+        const starsCount = 3000;
+        const posArray = new Float32Array(starsCount * 3);
+        for(let i=0; i<starsCount * 3; i++) {
+            posArray[i] = (Math.random() - 0.5) * 600;
+        }
+        starsGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+        const starsMat = new THREE.PointsMaterial({ size: 0.7, color: 0xffffff, sizeAttenuation: true });
+        const starField = new THREE.Points(starsGeo, starsMat);
+        scene.add(starField);
+
+        // --- ANIMASI ---
+        const tempV = new THREE.Vector3();
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            planets.forEach(p => {
+                p.pivot.rotation.y += p.speed;
+                p.mesh.rotation.y += p.selfRotationSpeed;
+
+                p.mesh.getWorldPosition(tempV);
+                tempV.project(camera);
+
+                const x = (tempV.x * .5 + .5) * window.innerWidth;
+                const y = (tempV.y * -.5 + .5) * window.innerHeight;
+
+                p.label.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px)`;
+
+                if(Math.abs(tempV.z) > 1) {
+                    p.label.style.display = 'none';
+                } else {
+                    p.label.style.display = 'block';
+                }
+            });
+
+            // Animasi Bulan
+            moons.forEach(m => {
+                m.pivot.rotation.y += m.speed;
+            });
+
+            // Animasi Komet
+            comets.forEach(c => {
+                c.pivot.rotation.y += c.speed;
+                // Tambahkan sedikit goyangan vertikal agar tidak datar sempurna
+                c.pivot.rotation.z = Math.sin(Date.now() * 0.001) * 0.1; 
+            });
+
+            asteroidGroup.rotation.y += 0.0005;
+            starField.rotation.y -= 0.0001;
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        function focusOnPlanet(targetMesh) {
+            const targetPos = new THREE.Vector3();
+            targetMesh.getWorldPosition(targetPos);
+
+            const offset = targetMesh.geometry.parameters.radius * 4 + 2;
+            const newCamPos = {
+                x: targetPos.x + offset,
+                y: targetPos.y + offset * 0.5,
+                z: targetPos.z + offset
+            };
+
+            gsap.to(camera.position, {
+                duration: 1.5,
+                x: newCamPos.x,
+                y: newCamPos.y,
+                z: newCamPos.z,
+                onUpdate: () => controls.update()
+            });
+            
+            gsap.to(controls.target, {
+                duration: 1.5,
+                x: targetPos.x,
+                y: targetPos.y,
+                z: targetPos.z
+            });
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        setTimeout(() => {
+            document.getElementById('loader').style.opacity = 0;
+            setTimeout(() => document.getElementById('loader').remove(), 1000);
+        }, 1000);
+
+        animate();
+    </script>
+</body>
+</html>
